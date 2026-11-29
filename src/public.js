@@ -7,7 +7,7 @@ async function load() {
   try {
     const cfg = await (await fetch('./api/config')).json();
     if (cfg?.backend === 'cloudflare') {
-      const r = await fetch('./api/db', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'select', table: 'app_config', cols: 'trial_days, price_month, price_branch, support_phone', limit: 1 }) });
+      const r = await fetch('./api/db', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Saydaliti': '1' }, body: JSON.stringify({ op: 'select', table: 'app_config', cols: 'trial_days, price_month, price_branch, support_phone', limit: 1 }) });
       return r.ok ? (await r.json()).data?.[0] || null : null;
     }
     if (!cfg?.url || cfg.local) return null;
