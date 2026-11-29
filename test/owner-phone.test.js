@@ -40,3 +40,27 @@ test('only the owner reads or changes it; the data API never shows it; the admin
   const list = await RPC.admin_pharmacies(e, as('admin'), {});
   assert.equal(list.find((r) => r.pharmacy_id === p).owner_phone, '01200000000');
 });
+
+test('the admin opens one pharmacy: contact, subscription, counts and totals, and nothing about customers', async () => {
+  const e = env();
+  const p = await RPC.create_pharmacy(e, as('o3'), { p_name: 'صيدلية التفاصيل', p_phone: '01098765432' });
+  await e.DB.prepare("INSERT INTO users (id, email, pw_hash, created_at) VALUES ('o3', 'owner3@test.local', 'x', ?)").bind(new Date().toISOString()).run();
+  const B = (await e.DB.prepare('SELECT id FROM branches WHERE pharmacy_id = ?').bind(p).first()).id;
+  const at = new Date().toISOString();
+  for (const [n, kind, total] of [['A-1', 'sale', 120], ['A-2', 'sale', 80], ['A-3', 'return', -30]]) {
+    await e.DB.prepare("INSERT INTO pos_sales (id, pharmacy_id, branch_id, number, sold_at, created_at, kind, lines, total, paid, discount, payment, credit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'cash', 0)")
+      .bind(crypto.randomUUID(), p, B, n, at, at, kind, '[]', total, total).run();
+  }
+  await assert.rejects(RPC.admin_pharmacy_detail(e, as('o3', [[p, 'owner']]), { p_pharmacy: p }), /not allowed/);
+  await e.DB.prepare('INSERT INTO app_admins (user_id) VALUES (?)').bind('admin').run();
+  const d = await RPC.admin_pharmacy_detail(e, as('admin'), { p_pharmacy: p });
+  assert.equal(d.pharmacy.owner_phone, '01098765432');
+  assert.equal(d.owner_email, 'owner3@test.local');
+  assert.deepEqual(d.branches, ['الفرع الرئيسي']);
+  assert.equal(d.roles.owner, 1);
+  assert.equal(d.subscription.status, 'trial');
+  assert.deepEqual([d.sales_30d.receipts, d.sales_30d.sold, d.sales_30d.returned, d.sales_30d.returns], [3, 200, 30, 1]);
+  assert.equal(d.sales_all.sold, 200);
+  assert.deepEqual(Object.keys(d).sort(), ['branches', 'errors_30d', 'employees', 'items', 'last_backup', 'last_snapshot', 'owner_email', 'owner_last_sign_in', 'pharmacy', 'purchases_30d', 'roles', 'sales_30d', 'sales_all', 'subscription'].sort(), 'only these fields: no customer, patient or item lists');
+  await assert.rejects(RPC.admin_pharmacy_detail(e, as('admin'), { p_pharmacy: 'nope' }), /not found/);
+});

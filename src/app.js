@@ -2582,7 +2582,7 @@ async function loadSubscription() {
     ]);
     if (!a.error && !b.error) { got = { sub: a.data[0] || null, cfg: b.data[0] || {} }; await kvSet(k, got); }
     const adm = await SESS.client.rpc('is_app_admin');
-    $('adminLink').hidden = adm.error || !adm.data;
+    $('adminLink').hidden = $('adminTop').hidden = adm.error || !adm.data;
   }
   SUB = got?.sub ?? null; APPCFG = got?.cfg ?? {};
   if (isOnline() && isOwner() && SESS.client?.pay) PAY_ON = !!(await SESS.client.pay('status').catch(() => null))?.data?.enabled;

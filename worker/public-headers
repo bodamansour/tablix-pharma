@@ -3,6 +3,8 @@
   Service-Worker-Allowed: /
 /manifest.webmanifest
   Content-Type: application/manifest+json
+/admin.webmanifest
+  Content-Type: application/manifest+json
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
