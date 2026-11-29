@@ -2588,9 +2588,30 @@ async function loadSubscription() {
   if (isOnline() && isOwner() && SESS.client?.pay) PAY_ON = !!(await SESS.client.pay('status').catch(() => null))?.data?.enabled;
   PLAN = planOf(SUB, APPCFG.plans);
   renderSubBanner();
+  askOwnerPhone();
   // A gentle reminder to keep a copy of everything, every two weeks.
   const last = store.get(`saydaliti-cloud-backup-${SESS.pharmacy.id}`, 0);
   if (isOwner() && Date.now() - last > 14 * 86400000 && !$('fileMsg').textContent) $('fileMsg').innerHTML = 'بقالك أكتر من أسبوعين من غير نسخة من بياناتك على جهازك. نزّلها من «الإعدادات والأدوات» ← «نسخة احتياطية من كل بياناتك».';
+}
+// A pharmacy made before the number was asked at sign-up: the owner is asked for it once, online.
+async function askOwnerPhone() {
+  const box = $('phoneAsk');
+  if (!box || SESS.local || !isOnline() || !isOwner()) return;
+  const r = await SESS.client.rpc('owner_phone', { p_pharmacy: SESS.pharmacy.id });
+  if (r.error || r.data) { box.hidden = true; return; }
+  box.hidden = false;
+  box.innerHTML = `<form class="row" id="phoneAskForm"><b>اكتب رقم موبايلك (واتساب) عشان نقدر نتواصل معاك بخصوص الاشتراك والدعم.</b>
+    <input id="phoneAskInput" type="tel" inputmode="tel" autocomplete="tel" required placeholder="01012345678" dir="ltr" aria-label="رقم الموبايل">
+    <button class="btn primary" type="submit">احفظ الرقم</button> <span class="note" id="phoneAskMsg" role="status"></span></form>`;
+  box.querySelector('#phoneAskForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const say = (t) => { box.querySelector('#phoneAskMsg').textContent = t; };
+    const d = normalizeEgPhone(box.querySelector('#phoneAskInput').value);
+    if (!d) return say('رقم الموبايل مش صحيح. اكتبه 11 رقم يبدأ بـ 01، زي 01012345678.');
+    const s = await SESS.client.rpc('set_owner_phone', { p_pharmacy: SESS.pharmacy.id, p_phone: `0${d.slice(2)}` });
+    if (s.error) return say(arabicError(s.error).message);
+    box.hidden = true;
+  });
 }
 function payInfo() {
   const price = monthlyPrice(APPCFG, BRANCHES.filter((b) => b.id).length || 1, SUB?.price_month);

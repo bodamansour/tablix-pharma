@@ -84,7 +84,7 @@ test('changing PIN_PEPPER: an old PIN works once with PIN_PEPPER_OLD and is hash
   const s = await signUp(env1, { email: 'c@test.local', password: 'password123' }, 'ip');
   const ctx = (e) => ({ user: { id: s.user.id }, roles: new Map([[P, 'owner']]) });
   let P = null;
-  P = await RPC.create_pharmacy(env1, { user: { id: s.user.id }, roles: new Map() }, { p_name: 'صيدلية' });
+  P = await RPC.create_pharmacy(env1, { user: { id: s.user.id }, roles: new Map() }, { p_phone: '01012345678', p_name: 'صيدلية' });
   const emp = await RPC.add_employee(env1, ctx(), { p_pharmacy: P, p_name: 'سارة', p_pin: '4821' });
   const h1 = DB.raw.prepare('SELECT pin_hash FROM employees WHERE id = ?').get(emp).pin_hash;
   const env2 = base(DB, { PIN_PEPPER: 'test-pepper-NEW-0123456789abcd', PIN_PEPPER_OLD: PEP });

@@ -13,7 +13,7 @@ test('payment starts and database writes are capped per account in the real Work
   token = signup.body.data.access_token;
   for (let i = 0; i < 10; i++) assert.notEqual((await call('/api/pay/start', {})).status, 429);
   assert.equal((await call('/api/pay/start', {})).status, 429);
-  const p = (await call('/api/rpc/create_pharmacy', { p_name: 'Local rate test' })).body.data;
+  const p = (await call('/api/rpc/create_pharmacy', { p_phone: '01012345678', p_name: 'Local rate test' })).body.data;
   const write = { op: 'upsert', table: 'catalog_items', ignoreDuplicates: true, rows: { id: crypto.randomUUID(), pharmacy_id: p, code: 'rate', name: 'Local fixture', price: 1 } };
   for (let i = 0; i < 600; i++) assert.equal((await call('/api/db', write)).status, 201, `write ${i + 1}`);
   assert.equal((await call('/api/db', write)).status, 429);
@@ -32,7 +32,7 @@ test('different accounts cannot bypass the pharmacy PIN limit', { skip: !BASE },
     return (name, args) => call('/api/rpc/' + name, args);
   };
   const owner = await account(), device = await account();
-  const p = (await owner('create_pharmacy', { p_name: 'PIN limit fixture' })).data;
+  const p = (await owner('create_pharmacy', { p_phone: '01012345678', p_name: 'PIN limit fixture' })).data;
   await owner('add_employee', { p_pharmacy: p, p_name: 'Cashier', p_pin: '4821' });
   const invite = (await owner('create_invite', { p_pharmacy: p, p_role: 'device' })).data;
   assert.equal((await device('join_pharmacy', { p_code: invite })).data, p);

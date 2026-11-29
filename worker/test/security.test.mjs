@@ -77,14 +77,14 @@ for (const signed of [false, true]) {
 }
 
 test('the real functions still answer', { skip }, async () => {
-  const r = await call('POST', '/api/rpc/create_pharmacy', { p_name: 'صيدلية الأمان' });
+  const r = await call('POST', '/api/rpc/create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية الأمان' });
   assert.equal(r.status, 200, r.text);
   const id = JSON.parse(r.text).data;
   assert.match(id, /^[0-9a-f-]{36}$/);
   const b = await call('POST', '/api/db', { op: 'select', table: 'branches', cols: 'id', filters: [['pharmacy_id', 'eq', id]] });
   assert.equal(JSON.parse(b.text).data.length, 1);
   // The same function through the old address shape.
-  assert.equal((await call('POST', '/rest/v1/rpc/create_pharmacy', { p_name: 'صيدلية تانية' })).status, 200);
+  assert.equal((await call('POST', '/rest/v1/rpc/create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية تانية' })).status, 200);
   // An unknown name is a plain 404, as before.
   const u = await call('POST', '/api/rpc/no_such_function', {});
   assert.equal(u.status, 404);

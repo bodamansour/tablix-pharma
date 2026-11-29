@@ -40,7 +40,7 @@ test('sign up, wrong password, and a pharmacy with a main branch and a free tria
   assert.match((await user().call('/api/auth/signup', { email: owner.email, password: 'password123' })).error.message, /registered/);
   assert.match((await user().call('/api/auth/signin', { email: owner.email, password: 'wrong-pass' })).error.message, /Invalid login/);
   assert.match((await user().call('/api/auth/signup', { email: `x-${rnd()}@t.io`, password: 'short' })).error.message, /weak/i);
-  P = (await owner.rpc('create_pharmacy', { p_name: 'صيدلية التجربة' })).data;
+  P = (await owner.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية التجربة' })).data;
   const m = await owner.select('members', 'role, pharmacies(id, name, settings, branches(id, name, created_at))');
   assert.equal(m.data[0].role, 'owner');
   assert.equal(m.data[0].pharmacies.branches.length, 1);
@@ -74,7 +74,7 @@ test('invites: a partner and the pharmacy device join with a code; wrong codes a
 
 test('each pharmacy sees only its own data', { skip }, async () => {
   other = user(); await other.signUp();
-  P2 = (await other.rpc('create_pharmacy', { p_name: 'صيدلية تانية' })).data;
+  P2 = (await other.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية تانية' })).data;
   await owner.insert('catalog_items', { id: uuid(), pharmacy_id: P, code: 'A1', name: 'بانادول', price: 50 });
   assert.equal((await other.select('catalog_items', '*', [['pharmacy_id', 'eq', P]])).data.length, 0);
   assert.equal((await other.insert('catalog_items', { id: uuid(), pharmacy_id: P, code: 'X', name: 'دس' })).status, 403);
@@ -285,7 +285,7 @@ test('receipt numbers: unique per pharmacy, also under concurrency; a repeated r
   assert.ok(twice.every((r) => !r.error), JSON.stringify(twice.map((r) => r.error)));
   assert.equal((await owner.select('pos_sales', 'id', [['pharmacy_id', 'eq', P], ['number', 'eq', same.number]])).data.length, 1);
   // Another pharmacy may use the same number.
-  const P3 = (await other.rpc('create_pharmacy', { p_name: 'صيدلية تالتة' })).data;
+  const P3 = (await other.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية تالتة' })).data;
   const B3 = (await other.select('branches', 'id', [['pharmacy_id', 'eq', P3]])).data[0].id;
   assert.equal((await other.insert('pos_sales', rcpt({ pharmacy_id: P3, branch_id: B3, number: same.number }))).error, null);
   // The device's latest number is readable for numbering after a sign-out.
@@ -472,7 +472,7 @@ test('the admin page is for the app owner only', { skip }, async () => {
 
 test('a full backup moves into a new, empty pharmacy', { skip }, async () => {
   const mover = user(); await mover.signUp();
-  const NP = (await mover.rpc('create_pharmacy', { p_name: 'صيدلية منقولة' })).data;
+  const NP = (await mover.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية منقولة' })).data;
   const dump = { app: 'saydaliti', version: 1, tables: {
     pharmacies: [{ id: 'old', name: 'قديمة', settings: { taxMode: 'none' } }],
     branches: [{ id: uuid(), name: 'الرئيسي', created_at: '2026-01-01T00:00:00Z' }],

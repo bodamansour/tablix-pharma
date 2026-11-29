@@ -328,7 +328,7 @@ test('local cashier attribution requires the matching PIN proof for shifts and a
     const { createLocalClient } = await import('./src/local-db.js');
     const client = await createLocalClient(`cashier-test-${crypto.randomUUID()}`);
     try {
-      const { data: pharmacy } = await client.rpc('create_pharmacy', { p_name: 'Local example' });
+      const { data: pharmacy } = await client.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'Local example' });
       const cashierPin = String(1000 + Math.floor(Math.random() * 8000));
       const managerPin = String(Number(cashierPin) + 1);
       const addEmployee = async (name, pin) => (await client.rpc('add_employee', { p_pharmacy: pharmacy, p_name: name, p_pin: pin })).data;

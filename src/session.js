@@ -2,7 +2,10 @@
 // pharmacy membership and branches.
 // The last good config and membership are kept on the device so the app still opens with no connection.
 import { arabicError } from './supabase-store.js';
+import { normalizeEgPhone } from './report.js';
 import { clearLocal, setAlwaysOnline } from './offline.js';
+// An Egyptian mobile as 01XXXXXXXXX, or null.
+const egMobile = (raw) => { const d = normalizeEgPhone(raw); return d ? `0${d.slice(2)}` : null; };
 
 export const ROLE_LABEL = { owner: 'صاحب الصيدلية', partner: 'شريك', device: 'جهاز الصيدلية', pharmacist: 'صيدلي', accountant: 'محاسب', stock: 'مسؤول مخزن' };
 let client = null;
@@ -303,7 +306,7 @@ export function renderPharmacyChoice(box, onDone) {
       <form id="createForm" class="stack"><label>اسم الصيدلية<input id="phNameNew" required placeholder="صيدلية أحمد منصور"></label><button class="btn primary wide" type="submit">ابدأ</button></form>
       <p class="note" id="authMsg" role="status"></p>`;
   } else box.innerHTML = `<h2>أهلاً! الحساب ده لسه مش مربوط بصيدلية</h2>
-    <form id="createForm" class="stack"><b>صاحب صيدلية؟</b><label>اسم الصيدلية<input id="phNameNew" required placeholder="صيدلية أحمد منصور"></label><button class="btn primary wide" type="submit">اعمل الصيدلية</button></form>
+    <form id="createForm" class="stack"><b>صاحب صيدلية؟</b><label>اسم الصيدلية<input id="phNameNew" required placeholder="صيدلية أحمد منصور"></label><label>رقم موبايلك (واتساب)<input id="phPhoneNew" type="tel" inputmode="tel" autocomplete="tel" required placeholder="01012345678" dir="ltr"></label><button class="btn primary wide" type="submit">اعمل الصيدلية</button></form>
     <hr>
     <form id="joinForm" class="stack"><b>شريك أو جهاز الصيدلية؟</b><label>كود الدعوة<input id="joinCode" required placeholder="ABCD-EFGH-JKMN" autocapitalize="characters" autocomplete="off"></label><button class="btn wide" type="submit">ادخل بالكود</button></form>
     <p class="note" id="authMsg" role="status"></p>
@@ -314,7 +317,14 @@ export function renderPharmacyChoice(box, onDone) {
     e.preventDefault();
     const name = box.querySelector('#phNameNew').value.trim();
     if (!name) return msg('اكتب اسم الصيدلية.');
-    const { error } = await client.rpc('create_pharmacy', { p_name: name });
+    const args = { p_name: name };
+    if (!client?.local) {
+      const raw = box.querySelector('#phPhoneNew').value.trim();
+      if (!raw) return msg('اكتب رقم موبايلك (واتساب) عشان نقدر نتواصل معاك.');
+      args.p_phone = egMobile(raw);
+      if (!args.p_phone) return msg('رقم الموبايل مش صحيح. اكتبه 11 رقم يبدأ بـ 01، زي 01012345678.');
+    }
+    const { error } = await client.rpc('create_pharmacy', args);
     if (error) return msg(arabicError(error).message);
     onDone();
   });

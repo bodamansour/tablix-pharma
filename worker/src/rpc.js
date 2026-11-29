@@ -3,12 +3,15 @@
 // returns, subscriptions and the admin page, and error reports.
 import { planOf, readPlans } from '../../src/plans.js';
 import { checkSaleRow, checkReturnAgainst, checkVoid } from '../../src/sale-rules.js';
+import { normalizeEgPhone } from '../../src/report.js';
 import { ApiError, requireRole, requireBranch, nowIso, todayIso, uuid, runBatch, blobKey, fromDb } from './db.js';
 import { TABLES } from './schema.js';
 import { hashPin, oldPinHashes, sha256, randomHex } from './auth.js';
 import { openStock } from './stock.js';
 import { runBackup, backupHealth } from './backup.js';
 import { verifyAudit, rebaselineAudit } from './audit-seal.js';
+// An Egyptian mobile as 01XXXXXXXXX, or null.
+const egMobile = (raw) => { const d = normalizeEgPhone(raw); return d ? `0${d.slice(2)}` : null; };
 
 const signedIn = (ctx) => { if (!ctx.user) throw new ApiError('not signed in', '42501', 401); };
 const isAdmin = async (env, ctx) => !!ctx.user && !!(await env.DB.prepare('SELECT 1 FROM app_admins WHERE user_id = ?').bind(ctx.user.id).first());
@@ -75,19 +78,35 @@ function inviteCode() {
 
 export const RPC = {
   // ---------- Pharmacy ----------
-  async create_pharmacy(env, ctx, { p_name }) {
+  // The owner's mobile number is required: the app owner reaches new pharmacies on it (WhatsApp).
+  async create_pharmacy(env, ctx, { p_name, p_phone }) {
     signedIn(ctx);
     const name = String(p_name || '').trim();
     if (!name) throw new ApiError('name required');
+    if (!String(p_phone ?? '').trim()) throw new ApiError('owner phone required');
+    const phone = egMobile(p_phone);
+    if (!phone) throw new ApiError('invalid mobile number');
     const p = uuid(), now = nowIso();
     const trial = new Date(Date.now() + (await trialFor(env)) * 86400000).toISOString().slice(0, 10);
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO pharmacies (id, name, timezone, settings, created_at) VALUES (?, ?, 'Africa/Cairo', '{}', ?)").bind(p, name.slice(0, 120), now),
+      env.DB.prepare("INSERT INTO pharmacies (id, name, timezone, settings, created_at, owner_phone) VALUES (?, ?, 'Africa/Cairo', '{}', ?, ?)").bind(p, name.slice(0, 120), now, phone),
       env.DB.prepare("INSERT INTO members (pharmacy_id, user_id, role) VALUES (?, ?, 'owner')").bind(p, ctx.user.id),
       env.DB.prepare('INSERT INTO branches (id, pharmacy_id, name, created_at) VALUES (?, ?, ?, ?)').bind(uuid(), p, 'الفرع الرئيسي', now),
       env.DB.prepare("INSERT INTO subscriptions (pharmacy_id, status, trial_ends, updated_at) VALUES (?, 'trial', ?, ?)").bind(p, trial, now),
     ]);
     return p;
+  },
+  // The owner's own number (hidden from the data API): read and changed by the owner only.
+  async owner_phone(env, ctx, { p_pharmacy }) {
+    requireRole(ctx, p_pharmacy, ['owner']);
+    return (await one(env, 'SELECT owner_phone FROM pharmacies WHERE id = ?', p_pharmacy))?.owner_phone ?? null;
+  },
+  async set_owner_phone(env, ctx, { p_pharmacy, p_phone }) {
+    requireRole(ctx, p_pharmacy, ['owner']);
+    const phone = egMobile(p_phone);
+    if (!phone) throw new ApiError('invalid mobile number');
+    await env.DB.prepare('UPDATE pharmacies SET owner_phone = ? WHERE id = ?').bind(phone, p_pharmacy).run();
+    return phone;
   },
   async add_branch(env, ctx, { p_pharmacy, p_name }) {
     requireRole(ctx, p_pharmacy, ['owner']);
@@ -345,7 +364,7 @@ export const RPC = {
   async admin_pharmacies(env, ctx) {
     await needAdmin(env, ctx);
     const since = recent(30 * 1440);
-    return all(env, `SELECT p.id AS pharmacy_id, p.name, p.created_at,
+    return all(env, `SELECT p.id AS pharmacy_id, p.name, p.created_at, p.owner_phone,
         (SELECT u.email FROM members m JOIN users u ON u.id = m.user_id WHERE m.pharmacy_id = p.id AND m.role = 'owner' LIMIT 1) AS owner_email,
         (SELECT count(*) FROM branches b WHERE b.pharmacy_id = p.id) AS branches,
         (SELECT count(*) FROM employees e WHERE e.pharmacy_id = p.id AND e.active = 1) AS employees,

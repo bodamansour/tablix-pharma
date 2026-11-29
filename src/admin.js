@@ -5,6 +5,7 @@ import { getSession, renderSignIn } from './session.js';
 import { arabicError } from './supabase-store.js';
 import { subscriptionState, monthlyPrice, extendPaid } from './subscription.js';
 import { FEATURES, readPlans } from './plans.js';
+import { normalizeEgPhone } from './report.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,7 +56,7 @@ const stateOf = (r) => subscriptionState(r.status ? r : null, CFG, TODAY);
 function renderList() {
   const q = $('q').value.trim().toLowerCase();
   const f = $('fStatus').value;
-  const list = ROWS.filter((r) => !q || `${r.name} ${r.owner_email || ''}`.toLowerCase().includes(q))
+  const list = ROWS.filter((r) => !q || `${r.name} ${r.owner_email || ''} ${r.owner_phone || ''}`.toLowerCase().includes(q))
     .filter((r) => !f || (f === 'due' ? ['warn', 'expired', 'locked'].includes(stateOf(r).level) && r.status !== 'suspended' : r.status === f));
   const paying = ROWS.filter((r) => r.status === 'active' && stateOf(r).level !== 'locked');
   const monthly = paying.reduce((a, r) => a + monthlyPrice(CFG, r.branches || 1, r.price_month), 0);
@@ -68,7 +69,7 @@ function renderList() {
     const [label, cls] = STATUS[r.status] || ['من غير اشتراك', 'warn'];
     const until = r.status === 'trial' ? r.trial_ends : r.status === 'active' ? r.paid_until : null;
     return `<tr><td class="name"><b>${esc(r.name)}</b><span class="cat">${fmt(r.branches || 1)} فرع · ${fmt(r.employees)} موظف · من ${esc(new Date(r.created_at).toLocaleDateString('ar-EG'))}</span></td>
-      <td>${esc(r.owner_email || '')}</td>
+      <td>${esc(r.owner_email || '')}${r.owner_phone ? `<span class="cat" dir="ltr"><a href="https://wa.me/${esc(normalizeEgPhone(r.owner_phone) || '')}" target="_blank" rel="noopener">${esc(r.owner_phone)}</a> · واتساب</span>` : '<span class="cat">من غير رقم</span>'}</td>
       <td>${r.plan ? `<span class="pill ok">${esc(readPlans(CFG.plans)[r.plan]?.name || r.plan)}</span> ` : ''}<span class="pill ${st.level === 'locked' ? 'crit' : st.level === 'expired' ? 'crit' : cls}">${label}${st.level === 'locked' ? ' · مقفول' : st.level === 'expired' ? ' · خلص' : ''}</span></td>
       <td class="n">${until ? esc(until) : '—'}${st.days != null && st.level !== 'locked' ? `<span class="cat">${st.level === 'expired' ? `سماح ${st.days} يوم` : `فاضل ${st.days} يوم`}</span>` : ''}</td>
       <td class="n">${fmt(r.sales_30d)} فاتورة${r.last_sale ? `<span class="cat">آخر بيع ${esc(new Date(r.last_sale).toLocaleDateString('ar-EG'))}</span>` : ''}</td>

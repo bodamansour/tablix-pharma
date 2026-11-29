@@ -57,6 +57,7 @@ test('the owner signs up, makes the pharmacy, uploads the item list, receives a 
   assert.ok(kept?.user?.id && !kept.access_token, `stored: ${JSON.stringify(Object.keys(kept || {}))}`);
   assert.equal(await owner.evaluate(() => document.cookie.includes('sd_session')), false);
   await owner.fill('#phNameNew', 'صيدلية أحمد منصور');
+  await owner.fill('#phPhoneNew', '01012345678');
   await owner.click('#createForm button[type=submit]');
   await owner.waitForSelector('#app:not([hidden])');
   assert.equal(await text(owner, '#phTitle'), 'صيدلية أحمد منصور');
@@ -273,6 +274,7 @@ test('moving: a full backup goes into a new, empty pharmacy', { skip }, async ()
   await signUp(m, `mover-${rnd}@test.local`);
   await m.waitForSelector('#phNameNew');
   await m.fill('#phNameNew', 'صيدلية منقولة');
+  await m.fill('#phPhoneNew', '01112345678');
   await m.click('#createForm button[type=submit]');
   await m.waitForSelector('#app:not([hidden])');
   await openTools(m);
