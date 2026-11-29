@@ -78,8 +78,9 @@ let ALWAYS_ONLINE = false;
 export const setAlwaysOnline = (v) => { ALWAYS_ONLINE = !!v; };
 export const isOnline = () => ALWAYS_ONLINE || typeof navigator === 'undefined' || navigator.onLine !== false;
 const isNetworkError = (e) => /fetch|network|Failed to fetch|NetworkError|Load failed|مفيش اتصال/i.test(String(e?.message ?? e));
-// The table isn't there yet (database update not applied) or the server had a hiccup: try again later.
-const isRetryLater = (e) => /schema cache|does not exist|PGRST20[45]|42P01|timeout|503|502|500/i.test(`${e?.code ?? ''} ${e?.message ?? e}`);
+// The table isn't there yet (database update not applied), the server had a hiccup, or this account
+// sent too many changes in a short time (rate limit): try again later, nothing is set aside.
+const isRetryLater = (e) => /schema cache|does not exist|PGRST20[45]|42P01|timeout|503|502|500|429|over_request_rate_limit|too many requests/i.test(`${e?.code ?? ''} ${e?.message ?? e}`);
 // Nothing the server refuses is thrown away: sales, purchases, expenses, stock moves, payments… wait
 // aside on the device with the reason, until they are sent again, saved to a file, or discarded by hand.
 // Only an uploaded data file is not kept (it is large, and can simply be uploaded again).
