@@ -122,12 +122,12 @@ legend { font-size: .86rem; font-weight: 600; color: var(--muted); padding: 0 6p
 .chip.real { background: var(--ok-soft); color: var(--ok); }
 /* Tags on rows: like the printed sticker on a box. */
 .pill { font-size: .78rem; font-weight: 500; padding: 1px 9px; border-radius: 5px; display: inline-block; white-space: nowrap; background: var(--sunk); color: var(--muted); border: 1px solid transparent; }
-.pill.crit { background: var(--crit-soft); color: var(--crit); border-color: color-mix(in srgb, var(--crit) 25%, transparent); }
-.pill.warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
-.pill.ok { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
+.pill.crit { background: var(--crit-soft); color: var(--crit); border-color: var(--crit-soft); border-color: color-mix(in srgb, var(--crit) 25%, transparent); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 25%, transparent); }
+.pill.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 22%, transparent); }
 .verdict { border-radius: var(--r-s); padding: 11px 14px; font-weight: 500; border-inline-start: 4px solid currentColor; }
 .verdict.crit { background: var(--crit-soft); color: var(--crit); } .verdict.warn { background: var(--warn-soft); color: var(--warn); } .verdict.ok { background: var(--ok-soft); color: var(--ok); }
-.data-alert { background: var(--crit-soft); color: var(--crit); border: 1px solid color-mix(in srgb, var(--crit) 35%, transparent); border-radius: var(--r-m); padding: 11px 15px; font-weight: 500; }
+.data-alert { background: var(--crit-soft); color: var(--crit); border: 1px solid var(--crit); border: 1px solid color-mix(in srgb, var(--crit) 35%, transparent); border-radius: var(--r-m); padding: 11px 15px; font-weight: 500; }
 .data-alert p { margin: 0; }
 .empty { padding: 30px 18px; color: var(--muted); text-align: center; margin: 0; }
 .emptybox { justify-items: start; padding: 26px; border-style: dashed; border-color: var(--line-strong); background: transparent; }
@@ -161,7 +161,7 @@ details.help details > summary { cursor: pointer; font-weight: 500; color: var(-
 table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 th, td { text-align: start; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
 th { font-weight: 500; color: var(--muted); font-size: .8rem; background: var(--sunk); position: sticky; top: 0; z-index: 1; }
-tbody tr:hover td { background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
+tbody tr:hover td { background: var(--accent-soft); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
 tr:last-child td { border-bottom: 0; }
 td.name { white-space: normal; min-width: 180px; font-weight: 500; }
 td.acts { white-space: nowrap; }
@@ -221,6 +221,7 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 .owner select { min-height: 40px; font-weight: 500; }
 .notices { display: grid; gap: 10px; }
 .notices:not(:has(> :not([hidden]))) { display: none; }
+.notices.empty { display: none; } /* the same without :has() (src/legacy.js) */
 #stuckBox { border-inline-start: 4px solid var(--warn); background: var(--warn-soft); }
 .view { display: grid; gap: 16px; min-width: 0; }
 .main > *, .view > *, .panel > * { min-width: 0; }
@@ -262,6 +263,7 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 .grp { display: grid; gap: 8px; }
 .grp > h2 { font-size: .95rem; color: var(--muted); font-weight: 600; padding-inline-start: 2px; }
 .grp:not(:has(> details:not([hidden]))) { display: none; }
+.grp.empty { display: none; }
 
 /* Orders */
 .orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; }
@@ -283,6 +285,8 @@ header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-cont
 /* gates with only a brand and a card (cashier, admin) */
 .gate:not(:has(.gate-side)) { grid-template-columns: minmax(0, 1fr); place-content: center; justify-items: center; gap: 22px; padding: 32px 16px; }
 .gate:not(:has(.gate-side)) .brand { justify-items: center; text-align: center; }
+.gate.solo { grid-template-columns: minmax(0, 1fr); place-content: center; justify-items: center; gap: 22px; padding: 32px 16px; }
+.gate.solo .brand { justify-items: center; text-align: center; }
 .authcard { width: min(100vw - 32px, 440px); padding: 32px; gap: 16px; margin: 24px 16px; box-shadow: var(--pop); border-radius: var(--r-l); }
 .authcard h2 { font-size: 1.3rem; }
 .authcard hr { margin: 4px 0; }
