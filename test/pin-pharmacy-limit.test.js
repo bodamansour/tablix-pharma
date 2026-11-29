@@ -6,7 +6,7 @@ import { RPC } from '../worker/src/rpc.js';
 async function fixture() {
   const env = { DB: migrated(), FILES: fakeR2(), PIN_PEPPER: crypto.randomUUID() };
   const owner = { user: { id: 'owner' }, roles: new Map() };
-  const p = await RPC.create_pharmacy(env, owner, { p_name: 'Local PIN test' });
+  const p = await RPC.create_pharmacy(env, owner, { p_phone: '01012345678', p_name: 'Local PIN test' });
   owner.roles.set(p, 'owner');
   await RPC.add_employee(env, owner, { p_pharmacy: p, p_name: 'Cashier', p_pin: '4821' });
   const actor = id => ({ user: { id }, roles: new Map([[p, 'device']]) });

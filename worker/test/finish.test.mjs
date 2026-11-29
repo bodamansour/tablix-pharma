@@ -32,7 +32,7 @@ const codeNow = (secret) => totpAt(secret, Math.floor(Date.now() / 30000));
 let owner, device, P, B;
 test('setup: a pharmacy with a device', { skip }, async () => {
   owner = user(); await owner.signUp();
-  P = (await owner.rpc('create_pharmacy', { p_name: 'صيدلية الخزينة' })).data;
+  P = (await owner.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية الخزينة' })).data;
   B = (await owner.select('branches', 'id', [['pharmacy_id', 'eq', P]])).data[0].id;
   device = user(); await device.signUp();
   assert.equal((await device.rpc('join_pharmacy', { p_code: (await owner.rpc('create_invite', { p_pharmacy: P, p_role: 'device' })).data })).data, P);
@@ -165,7 +165,7 @@ test('the sign-in is an HttpOnly cookie; a change signed in by the cookie needs 
   const cookie = set.split(';')[0];
   const get = async () => (await (await fetch(`${BASE}/api/auth/user`, { headers: { Cookie: cookie } })).json()).data.user;
   assert.equal((await get()).email, email, 'reading with the cookie');
-  const post = (h = {}) => fetch(`${BASE}/api/rpc/create_pharmacy`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie, ...h }, body: JSON.stringify({ p_name: 'صيدلية الكوكي' }) });
+  const post = (h = {}) => fetch(`${BASE}/api/rpc/create_pharmacy`, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie, ...h }, body: JSON.stringify({ p_phone: '01012345678', p_name: 'صيدلية الكوكي' }) });
   const forged = await post();
   assert.equal(forged.status, 403, 'a cookie alone can not change anything');
   assert.equal((await forged.json()).error.code, 'csrf');

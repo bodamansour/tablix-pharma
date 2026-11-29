@@ -53,7 +53,7 @@ const offline = async (p, off) => { await ctx.setOffline(off); await p.evaluate(
 
 test('setup: a pharmacy with one item (1 box), stock opened on the server, selling below zero blocked', { skip }, async () => {
   owner = await account(); other = await account();
-  P = (await api(owner.token, '/api/rpc/create_pharmacy', { p_name: 'صيدلية تجربة المزامنة' })).data;
+  P = (await api(owner.token, '/api/rpc/create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية تجربة المزامنة' })).data;
   B = (await api(owner.token, '/api/db', { op: 'select', table: 'branches', cols: 'id', filters: [['pharmacy_id', 'eq', P]] })).data[0].id;
   const file = { exportedAt: now(), items: [{ code: 'G1', name: 'شاش طبي', category: null, cost: 5, price: 10, owner: null, qty: null, expiry: null }], batches: [{ code: 'G1', qty: 1, expiry: '2028-01-31' }], sales: [] };
   const up = await fetch(`${BASE}/api/snapshot?pharmacy=${P}&branch=${B}&items=1`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner.token}` }, body: JSON.stringify(file) });

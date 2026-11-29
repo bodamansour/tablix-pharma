@@ -1,5 +1,13 @@
 // English for the interface (see src/i18n.js). Keys are the Arabic text with numbers as {n} and «names» as {q}.
 window.SAYDALITI_EN = {
+"رقم موبايلك (واتساب)": "Your mobile number (WhatsApp)",
+"اكتب رقم موبايلك (واتساب) عشان نقدر نتواصل معاك.": "Enter your mobile number (WhatsApp) so we can reach you.",
+"رقم الموبايل مش صحيح. اكتبه 11 رقم يبدأ بـ 01، زي 01012345678.": "That mobile number is not valid. Enter 11 digits starting with 01, like 01012345678.",
+"اكتب رقم موبايلك (واتساب) عشان نقدر نتواصل معاك بخصوص الاشتراك والدعم.": "Enter your mobile number (WhatsApp) so we can reach you about your subscription and support.",
+"احفظ الرقم": "Save number",
+"رقم الموبايل": "Mobile number",
+"من غير رقم": "No number",
+"دوّر باسم الصيدلية أو الإيميل أو الرقم…": "Search by pharmacy name, email or number\u2026",
 "الصيدلية والفروع": "Pharmacy and branches",
 "البيانات والنسخ الاحتياطي": "Data and backup",
 "أمان الحساب": "Account security",

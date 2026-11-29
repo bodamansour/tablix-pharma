@@ -48,9 +48,10 @@ export const TABLES = {
   index: [['employee_id'], ['expires_at']] },
 
   // ---------- Pharmacy ----------
-  pharmacies: { pk: 'id', tenant: 'id', read: ROLES_ALL, cols: {
+  pharmacies: { pk: 'id', tenant: 'id', read: ROLES_ALL, hidden: ['owner_phone'], cols: {
     id: ['id', { nn: true, def: 'uuid' }], name: ['text', { nn: true, max: 120 }], timezone: ['text', { nn: true, def: 'Africa/Cairo' }],
-    settings: ['json', { nn: true, def: {} }], created_at: ['ts', { nn: true, def: 'now' }] } },
+    settings: ['json', { nn: true, def: {} }], created_at: ['ts', { nn: true, def: 'now' }],
+    owner_phone: ['text', { added: 21, max: 20 }] } },
   members: { pk: ['pharmacy_id', 'user_id'], read: 'self', cols: {
     pharmacy_id: ['id', { nn: true }], user_id: ['id', { nn: true }], role: ['text', { nn: true, in: ROLES_ALL }],
     branch_ids: ['json', { nn: true, def: [], added: 10 }] },

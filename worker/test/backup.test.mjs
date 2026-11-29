@@ -15,7 +15,7 @@ function user() {
 
 test('the owner makes a backup and sees the list; nobody else can; the files are not reachable through the API', { skip }, async () => {
   const owner = user(); await owner.signUp();
-  const P = (await owner.rpc('create_pharmacy', { p_name: 'صيدلية النسخ' })).data;
+  const P = (await owner.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية النسخ' })).data;
   const B = (await owner.select('branches', 'id', [['pharmacy_id', 'eq', P]])).data[0].id;
   await owner.insert('pos_sales', { id: crypto.randomUUID(), pharmacy_id: P, branch_id: B, number: `B-${rnd()}`, sold_at: new Date().toISOString(), lines: [{ code: 'A', qty: 2, price: 10 }], total: 20, paid: 20 });
   await owner.insert('customers', { id: crypto.randomUUID(), pharmacy_id: P, name: 'عميل' });
@@ -38,7 +38,7 @@ test('the owner makes a backup and sees the list; nobody else can; the files are
     assert.equal((await u.rpc('list_backups', { p_pharmacy: P })).status, 403, role);
   }
   // Another pharmacy's owner can't either.
-  const other = user(); await other.signUp(); await other.rpc('create_pharmacy', { p_name: 'تانية' });
+  const other = user(); await other.signUp(); await other.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'تانية' });
   assert.equal((await other.rpc('backup_now', { p_pharmacy: P })).status, 403);
   // The list table is not reachable through the data API.
   assert.equal((await owner.select('backups', 'id')).status, 404);

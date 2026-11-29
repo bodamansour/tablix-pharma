@@ -17,7 +17,7 @@ const serializeBatches = (DB) => {
 
 async function pharmacy(e) {
   const owner = ctxOf('u-owner');
-  const p = await RPC.create_pharmacy(e, owner, { p_name: 'صيدلية التجربة' });
+  const p = await RPC.create_pharmacy(e, owner, { p_phone: '01012345678', p_name: 'صيدلية التجربة' });
   owner.roles.set(p, 'owner');
   const b = (await e.DB.prepare('SELECT id FROM branches WHERE pharmacy_id = ?').bind(p).first()).id;
   return { p, b, owner };

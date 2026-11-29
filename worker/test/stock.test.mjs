@@ -38,7 +38,7 @@ const move = (code, qty, kind = 'count', o = {}) => ({ id: uuid(), pharmacy_id: 
 
 test('setup: a pharmacy with two branches, a cashier device on both, a pharmacist on the second', { skip }, async () => {
   owner = user(); await owner.signUp();
-  P = (await owner.rpc('create_pharmacy', { p_name: 'صيدلية المخزون' })).data;
+  P = (await owner.rpc('create_pharmacy', { p_phone: '01012345678', p_name: 'صيدلية المخزون' })).data;
   B = (await owner.select('branches', 'id', [['pharmacy_id', 'eq', P]])).data[0].id;
   B2 = (await owner.rpc('add_branch', { p_pharmacy: P, p_name: 'فرع تاني' })).data;
   assert.ok(B && B2);
@@ -201,7 +201,7 @@ test('levels follow branch access: staff see only their branches', { skip }, asy
 // A fresh pharmacy per scenario, so each starts from known levels.
 async function blockedPharmacy(boxes = { A1: 1 }) {
   const o = user(); await o.signUp();
-  const p = (await o.rpc('create_pharmacy', { p_name: `مخزون ${rnd()}` })).data;
+  const p = (await o.rpc('create_pharmacy', { p_phone: '01012345678', p_name: `مخزون ${rnd()}` })).data;
   const b = (await o.select('branches', 'id', [['pharmacy_id', 'eq', p]])).data[0].id;
   const b2 = (await o.rpc('add_branch', { p_pharmacy: p, p_name: 'فرع ٢' })).data;
   const dev = async (branches) => { const u = user(); await u.signUp(); const code = (await o.rpc('create_invite', { p_pharmacy: p, p_role: 'device', p_branch_ids: branches })).data; await u.rpc('join_pharmacy', { p_code: code }); return u; };
