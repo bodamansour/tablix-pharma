@@ -53,7 +53,7 @@ jobs:
           name: Tablix Pharma — برنامج الكمبيوتر
           body: |
             نزّل `TablixPharma-Setup.exe` على كمبيوتر الصيدلية وافتحه عشان يتسطب (ويندوز 10 و11، 64 بت).
-            ويندوز 7 و8 و32 بت مش مدعومين. استخدم ويندوز 10 أو 11 (64 بت)، أو افتح الموقع من متصفح حديث.
+            لو الكمبيوتر ويندوز 7 أو 8 (32 أو 64 بت)، نزّل `TablixPharma-Setup-Win7.exe` بداله.
             لو ويندوز قال «Windows protected your PC»، دوس More info ثم Run anyway (البرنامج مش موقّع بشهادة مدفوعة).
             أول مرة بيسأل: أونلاين بحسابك (نفس بيانات الموبايل والموقع)، ولا على الجهاز ده بس من غير نت (نسخة احتياطية كل يوم في Documents\Tablix Pharma\backups).
             التحديث: نزّل الملف الجديد وسطّبه فوق القديم، والبيانات بتفضل زي ما هي.
@@ -61,6 +61,45 @@ jobs:
           files: desktop/dist/TablixPharma-Setup.exe
           make_latest: false
 
-# Windows 7/8 and 32-bit Windows are not supported (owner decision, 2026-11-03): the only Electron
-# that still runs there (22.x) is end-of-life and gets no security fixes, so no installer is built for it.
-# The last Windows 7 installer was removed from the desktop-latest release on 2026-11-13.
+  # The same program for Windows 7 / 8 and 32-bit Windows (owner decision, 2026-11-29: pharmacies keep
+  # their old computers). Electron 22 is the last that runs there and gets no security fixes any more, so
+  # this build only ever shows Tablix's own pages: main.js refuses any other page, opens outside links in
+  # the default browser, and keeps the page sandboxed with no Node access. One installer, 32 and 64 bit.
+  build-win7:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Electron 22 (Windows 7/8, 32 and 64 bit)
+        run: npm i --no-save electron@22.3.27
+      - name: Version
+        run: npm pkg set version=1.0.${{ github.run_number }}
+      - name: Build the installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run app && npx electron-builder --win nsis --ia32 --x64 --publish never -c.electronVersion=22.3.27 '-c.artifactName=TablixPharma-Setup-Win7.${ext}'
+      - name: Check it starts online and offline on Electron 22
+        run: node smoke.mjs
+      - name: Keep the installer (pull request)
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tablix-setup-win7
+          path: desktop/dist/TablixPharma-Setup-Win7.exe
+      - name: Publish on the desktop-latest release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2 (v2.6.2)
+        with:
+          tag_name: desktop-latest
+          files: desktop/dist/TablixPharma-Setup-Win7.exe
+          make_latest: false

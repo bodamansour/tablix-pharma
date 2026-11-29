@@ -54,7 +54,20 @@ test('the test workflow can be called by the release and still runs on pull requ
   assert.match(t, /^\s{2}pull_request:/m);
 });
 
-test('no installer is built on the end-of-life Electron 22 (Windows 7/8 unsupported)', () => {
+test('the Windows 7 / 32-bit installer is built on Electron 22 for both 32 and 64 bit, and checked before it ships', () => {
   const d = readFileSync(new URL('../.github/workflows/desktop.yml', import.meta.url), 'utf8');
-  assert.doesNotMatch(d, /electron@22|electronVersion=22|build-win7/);
+  const job = d.slice(d.indexOf('build-win7:'));
+  assert.match(job, /npm i --no-save electron@22\.3\.27/);
+  assert.match(job, /--ia32 --x64/);
+  assert.match(job, /electronVersion=22\.3\.27/);
+  assert.ok(job.indexOf('node smoke.mjs') < job.indexOf('Publish on the desktop-latest release'), 'smoke test before publishing');
+  // The main installer stays on the current Electron.
+  assert.doesNotMatch(d.slice(0, d.indexOf('build-win7:')), /electron@22/);
+});
+
+test('the program only shows Tablix pages: other pages are refused, outside links go to the browser, no Node in the page', () => {
+  const m = readFileSync(new URL('../desktop/main.js', import.meta.url), 'utf8');
+  assert.match(m, /contextIsolation: true, nodeIntegration: false, sandbox: true/);
+  assert.match(m, /setWindowOpenHandler/);
+  assert.match(m, /will-navigate/);
 });
