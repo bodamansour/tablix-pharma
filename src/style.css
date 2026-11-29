@@ -574,3 +574,19 @@ html.lite th { position: static; }
 
 /* The Google sign-in button's frame (google-button.html). */
 .google-frame { display: block; width: 100%; max-width: 300px; height: 48px; margin: 0 auto; border: 0; background: transparent; color-scheme: normal; }
+
+/* The admin page on a phone: each pharmacy is a card (the column name comes from data-label). */
+.detail-dlg { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; }
+.detail-dlg dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
+.detail-dlg dt { color: var(--muted, #667); }
+.detail-dlg dd { margin: 0; font-variant-numeric: tabular-nums; }
+.detail-dlg h4 { margin: 14px 0 6px; }
+.linkbtn.name-open { font: inherit; font-weight: 700; text-align: start; padding: 0; }
+@media (max-width: 720px) {
+  .cards-sm thead { display: none; }
+  .cards-sm, .cards-sm tbody, .cards-sm tr, .cards-sm td { display: block; width: 100%; }
+  .cards-sm tr { border: 1px solid var(--line, #e3e6ea); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: var(--surface, #fff); }
+  .cards-sm td { border: 0; padding: 4px 0; }
+  .cards-sm td[data-label]::before { content: attr(data-label) ": "; color: var(--muted, #667); font-size: .85em; }
+  .cards-sm td .btn { width: 100%; margin-top: 6px; }
+}

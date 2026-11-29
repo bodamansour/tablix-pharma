@@ -383,6 +383,32 @@ export const RPC = {
     return rebaselineAudit(env, p_pharmacy, { userId: ctx.user.id, reason: p_reason, confirm: p_confirm, proof: p_proof || null });
   },
   // How much the app is used, for the app owner: counts only (no money, no names of customers or items).
+  // One pharmacy on the admin page: how to reach it and how it uses the app. Counts and totals only, no
+  // names of customers, patients or items (the privacy page: we don't open a pharmacy's data).
+  async admin_pharmacy_detail(env, ctx, { p_pharmacy }) {
+    await needAdmin(env, ctx);
+    const p = await one(env, 'SELECT id, name, created_at, owner_phone FROM pharmacies WHERE id = ?', String(p_pharmacy || ''));
+    if (!p) throw new ApiError('not found', 'PGRST116', 404);
+    const d30 = recent(30 * 1440);
+    const withId = (sql, ...a) => one(env, sql, p.id, ...a);
+    const [owner, roles, branches, sub, counts, sales30, salesAll, errors, lastBackup, lastSnapshot] = await Promise.all([
+      one(env, "SELECT u.email, (SELECT max(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_sign_in FROM members m JOIN users u ON u.id = m.user_id WHERE m.pharmacy_id = ? AND m.role = 'owner' LIMIT 1", p.id),
+      all(env, 'SELECT role, count(*) AS n FROM members WHERE pharmacy_id = ? GROUP BY role', p.id),
+      all(env, 'SELECT name FROM branches WHERE pharmacy_id = ? ORDER BY created_at, id', p.id),
+      one(env, 'SELECT status, trial_ends, paid_until, price_month, plan, note FROM subscriptions WHERE pharmacy_id = ?', p.id),
+      withId(`SELECT (SELECT count(*) FROM employees WHERE pharmacy_id = ?1 AND active = 1) AS employees,
+          (SELECT count(*) FROM catalog_items WHERE pharmacy_id = ?1) AS items,
+          (SELECT count(*) FROM purchases WHERE pharmacy_id = ?1 AND created_at > ?2) AS purchases_30d`, d30),
+      withId("SELECT count(*) AS receipts, coalesce(sum(CASE WHEN kind = 'return' THEN 0 ELSE total END), 0) AS sold, coalesce(-sum(CASE WHEN kind = 'return' THEN total ELSE 0 END), 0) AS returned, sum(kind = 'return') AS returns FROM pos_sales WHERE pharmacy_id = ? AND sold_at > ?", d30),
+      withId("SELECT count(*) AS receipts, coalesce(sum(CASE WHEN kind = 'return' THEN 0 ELSE total END), 0) AS sold, min(sold_at) AS first_sale, max(sold_at) AS last_sale FROM pos_sales WHERE pharmacy_id = ?"),
+      withId('SELECT count(*) AS n, max(at) AS last FROM client_errors WHERE pharmacy_id = ? AND at > ?', d30),
+      one(env, 'SELECT created_at, status FROM backups WHERE pharmacy_id = ? ORDER BY created_at DESC LIMIT 1', p.id),
+      one(env, 'SELECT created_at, item_count FROM snapshots WHERE pharmacy_id = ? ORDER BY created_at DESC LIMIT 1', p.id),
+    ]);
+    return { pharmacy: p, owner_email: owner?.email ?? null, owner_last_sign_in: owner?.last_sign_in ?? null,
+      roles: Object.fromEntries(roles.map((r) => [r.role, r.n])), branches: branches.map((b) => b.name), subscription: sub ?? null,
+      ...counts, sales_30d: sales30, sales_all: salesAll, errors_30d: errors, last_backup: lastBackup ?? null, last_snapshot: lastSnapshot ?? null };
+  },
   async admin_usage(env, ctx) {
     await needAdmin(env, ctx);
     const d7 = recent(7 * 1440), d30 = recent(30 * 1440);

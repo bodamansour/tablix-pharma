@@ -68,12 +68,12 @@ function renderList() {
     const st = stateOf(r);
     const [label, cls] = STATUS[r.status] || ['من غير اشتراك', 'warn'];
     const until = r.status === 'trial' ? r.trial_ends : r.status === 'active' ? r.paid_until : null;
-    return `<tr><td class="name"><b>${esc(r.name)}</b><span class="cat">${fmt(r.branches || 1)} فرع · ${fmt(r.employees)} موظف · من ${esc(new Date(r.created_at).toLocaleDateString('ar-EG'))}</span></td>
-      <td>${esc(r.owner_email || '')}${r.owner_phone ? `<span class="cat" dir="ltr"><a href="https://wa.me/${esc(normalizeEgPhone(r.owner_phone) || '')}" target="_blank" rel="noopener">${esc(r.owner_phone)}</a> · واتساب</span>` : '<span class="cat">من غير رقم</span>'}</td>
-      <td>${r.plan ? `<span class="pill ok">${esc(readPlans(CFG.plans)[r.plan]?.name || r.plan)}</span> ` : ''}<span class="pill ${st.level === 'locked' ? 'crit' : st.level === 'expired' ? 'crit' : cls}">${label}${st.level === 'locked' ? ' · مقفول' : st.level === 'expired' ? ' · خلص' : ''}</span></td>
-      <td class="n">${until ? esc(until) : '—'}${st.days != null && st.level !== 'locked' ? `<span class="cat">${st.level === 'expired' ? `سماح ${st.days} يوم` : `فاضل ${st.days} يوم`}</span>` : ''}</td>
-      <td class="n">${fmt(r.sales_30d)} فاتورة${r.last_sale ? `<span class="cat">آخر بيع ${esc(new Date(r.last_sale).toLocaleDateString('ar-EG'))}</span>` : ''}</td>
-      <td class="n">${fmt(monthlyPrice(CFG, r.branches || 1, r.price_month))}</td>
+    return `<tr><td class="name"><button class="linkbtn name-open" type="button" data-detail="${esc(r.pharmacy_id)}">${esc(r.name)}</button><span class="cat">${fmt(r.branches || 1)} فرع · ${fmt(r.employees)} موظف · من ${esc(new Date(r.created_at).toLocaleDateString('ar-EG'))}</span></td>
+      <td data-label="صاحبها">${esc(r.owner_email || '')}${r.owner_phone ? `<span class="cat" dir="ltr"><a href="https://wa.me/${esc(normalizeEgPhone(r.owner_phone) || '')}" target="_blank" rel="noopener">${esc(r.owner_phone)}</a> · واتساب</span>` : '<span class="cat">من غير رقم</span>'}</td>
+      <td data-label="الحالة">${r.plan ? `<span class="pill ok">${esc(readPlans(CFG.plans)[r.plan]?.name || r.plan)}</span> ` : ''}<span class="pill ${st.level === 'locked' ? 'crit' : st.level === 'expired' ? 'crit' : cls}">${label}${st.level === 'locked' ? ' · مقفول' : st.level === 'expired' ? ' · خلص' : ''}</span></td>
+      <td class="n" data-label="لحد">${until ? esc(until) : '—'}${st.days != null && st.level !== 'locked' ? `<span class="cat">${st.level === 'expired' ? `سماح ${st.days} يوم` : `فاضل ${st.days} يوم`}</span>` : ''}</td>
+      <td class="n" data-label="نشاط آخر 30 يوم">${fmt(r.sales_30d)} فاتورة${r.last_sale ? `<span class="cat">آخر بيع ${esc(new Date(r.last_sale).toLocaleDateString('ar-EG'))}</span>` : ''}</td>
+      <td class="n" data-label="السعر">${fmt(monthlyPrice(CFG, r.branches || 1, r.price_month))}</td>
       <td><button class="btn" type="button" data-edit="${esc(r.pharmacy_id)}">عدّل</button></td></tr>`;
   }).join('') || '<tr><td colspan="7" class="muted">مفيش صيدليات.</td></tr>';
 }
@@ -102,6 +102,30 @@ async function savePlans(e) {
   const { error } = await SESS.client.rpc('admin_set_plans', { p_plans: plans });
   $('plansMsg').textContent = error ? arabicError(error).message : 'اتحفظ.';
   if (!error) await load();
+}
+
+// One pharmacy, opened from its name: how to reach it and how it uses the app (counts and totals only).
+const day = (v) => (v ? new Date(v).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const ROLE = { owner: 'صاحب الصيدلية', partner: 'شريك', device: 'جهاز', pharmacist: 'صيدلي', accountant: 'محاسب', stock: 'مسؤول مخزون' };
+async function openDetail(id) {
+  const row = ROWS.find((r) => r.pharmacy_id === id); if (!row) return;
+  $('dName').textContent = row.name;
+  $('dBody').innerHTML = '<p class="note">لحظة…</p>';
+  $('detailDlg').showModal();
+  const { data: d, error } = await SESS.client.rpc('admin_pharmacy_detail', { p_pharmacy: id });
+  if (error) { $('dBody').innerHTML = `<p class="err">${esc(arabicError(error).message)}</p>`; return; }
+  const wa = normalizeEgPhone(d.pharmacy.owner_phone);
+  const st = stateOf(row), [label] = STATUS[row.status] || ['من غير اشتراك'];
+  const sub = d.subscription || {};
+  const item = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
+  $('dBody').innerHTML = `
+    <div class="row">${wa ? `<a class="btn primary" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">واتساب</a><a class="btn" href="tel:${esc(d.pharmacy.owner_phone)}">اتصال</a>` : '<span class="pill warn">من غير رقم موبايل</span>'}
+      ${d.owner_email ? `<a class="btn" href="mailto:${esc(d.owner_email)}">إيميل</a>` : ''}<button class="btn" type="button" data-edit="${esc(id)}">عدّل الاشتراك</button></div>
+    <h4>التواصل</h4><dl>${item('صاحبها', esc(d.owner_email || '—'))}${item('الموبايل', d.pharmacy.owner_phone ? `<span dir="ltr">${esc(d.pharmacy.owner_phone)}</span>` : '—')}${item('آخر دخول لصاحبها', day(d.owner_last_sign_in))}${item('اتسجلت', day(d.pharmacy.created_at))}</dl>
+    <h4>الاشتراك</h4><dl>${item('الحالة', `${esc(label)}${st.text ? ` · ${esc(st.text)}` : ''}`)}${item('التجربة لحد', esc(sub.trial_ends || '—'))}${item('مدفوع لحد', esc(sub.paid_until || '—'))}${item('السعر في الشهر', `${fmt(monthlyPrice(CFG, d.branches.length || 1, sub.price_month))} ج`)}${sub.note ? item('ملاحظة', esc(sub.note)) : ''}</dl>
+    <h4>الصيدلية</h4><dl>${item('الفروع', `${fmt(d.branches.length)}: ${d.branches.map(esc).join('، ')}`)}${item('الحسابات', Object.entries(d.roles).map(([r, n]) => `${esc(ROLE[r] || r)} ${fmt(n)}`).join(' · ') || '—')}${item('الموظفين (بالكود)', fmt(d.employees))}${item('الأصناف', fmt(d.items))}${item('آخر رفع بيانات', d.last_snapshot ? `${day(d.last_snapshot.created_at)} (${fmt(d.last_snapshot.item_count)} صنف)` : '—')}${item('آخر نسخة احتياطية', d.last_backup ? `${day(d.last_backup.created_at)} · ${esc(d.last_backup.status)}` : '—')}</dl>
+    <h4>النشاط</h4><dl>${item('فواتير آخر 30 يوم', `${fmt(d.sales_30d.receipts)} (منها ${fmt(d.sales_30d.returns)} مرتجع)`)}${item('مبيعات آخر 30 يوم', `${fmt(d.sales_30d.sold)} ج`)}${item('مرتجعات آخر 30 يوم', `${fmt(d.sales_30d.returned)} ج`)}${item('طلبيات آخر 30 يوم', fmt(d.purchases_30d))}${item('كل الفواتير', `${fmt(d.sales_all.receipts)} · ${fmt(d.sales_all.sold)} ج`)}${item('أول بيع / آخر بيع', `${day(d.sales_all.first_sale)} / ${day(d.sales_all.last_sale)}`)}${item('أخطاء آخر 30 يوم', d.errors_30d.n ? `${fmt(d.errors_30d.n)} (آخرها ${day(d.errors_30d.last)})` : 'مفيش')}</dl>
+    <p class="note">أرقام وإجماليات بس: من غير أسماء عملاء أو مرضى أو أصناف أو تفاصيل فواتير.</p>`;
 }
 
 function openEdit(id) {
@@ -156,7 +180,9 @@ async function boot() {
 {
   $('q').addEventListener('input', renderList);
   $('fStatus').addEventListener('change', renderList);
-  $('list').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) openEdit(b.dataset.edit); });
+  $('list').addEventListener('click', (e) => { const d = e.target.closest('[data-detail]'); if (d) return openDetail(d.dataset.detail); const b = e.target.closest('[data-edit]'); if (b) openEdit(b.dataset.edit); });
+  $('dBody').addEventListener('click', (e) => { const b = e.target.closest('[data-edit]'); if (b) { $('detailDlg').close(); openEdit(b.dataset.edit); } });
+  $('dClose').addEventListener('click', () => $('detailDlg').close());
   $('eStatus').addEventListener('change', showFields);
   $('eAdd').addEventListener('click', (e) => { const b = e.target.closest('[data-add]'); if (b) $('ePaid').value = extendPaid($('ePaid').value, +b.dataset.add, TODAY); });
   $('editForm').addEventListener('submit', saveEdit);

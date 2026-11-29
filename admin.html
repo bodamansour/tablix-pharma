@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tablix Pharma — إدارة الاشتراكات</title>
+<title>Tablix Admin — لوحة التحكم</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex">
 <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./admin.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Tablix Admin">
 <link rel="stylesheet" href="./src/style.css">
 <script src="./src/theme.js"></script>
 <script src="./src/i18n-en.js"></script>
@@ -14,13 +17,13 @@
 </head>
 <body>
 <main id="gate" class="gate">
-  <div class="brand"><span class="mark lg" aria-hidden="true"></span><h1 class="wordmark">إدارة الاشتراكات</h1><p>Tablix Pharma</p></div>
+  <div class="brand"><span class="mark lg" aria-hidden="true"></span><h1 class="wordmark">لوحة التحكم</h1><p>Tablix Pharma</p></div>
   <section id="auth" class="card authcard"><p class="note">لحظة…</p></section>
 </main>
 
 <div id="app" class="wrap" hidden>
   <header class="top">
-    <div><h1>الصيدليات المشتركة</h1><p class="muted" id="who"></p></div>
+    <div><h1>لوحة التحكم</h1><p class="muted" id="who"></p></div>
     <div class="src"><button class="btn themebtn" type="button" data-theme-toggle aria-label="الألوان"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button><a class="btn" href="./index.html">لوحة Tablix Pharma</a></div>
   </header>
 
@@ -50,7 +53,7 @@
 
   <div class="row u-my12"><input class="u-grow" id="q" type="search" placeholder="دوّر باسم الصيدلية أو الإيميل أو الرقم…" aria-label="بحث">
     <label>الحالة<select id="fStatus"><option value="">الكل</option><option value="trial">تجربة</option><option value="active">مدفوع</option><option value="due">خلص / قرب يخلص</option><option value="free">مجاني</option><option value="suspended">موقوف</option></select></label></div>
-  <div class="tablebox"><table>
+  <div class="tablebox"><table class="cards-sm">
     <thead><tr><th>الصيدلية</th><th>صاحبها</th><th>الحالة</th><th>لحد</th><th>نشاط آخر 30 يوم</th><th>السعر</th><th></th></tr></thead>
     <tbody id="list"></tbody>
   </table></div>
@@ -69,6 +72,13 @@
     <div class="tablebox"><table><thead><tr><th>إمتى</th><th>الصفحة</th><th>الخطأ</th><th>النسخة</th></tr></thead><tbody id="errors"></tbody></table></div>
   </details>
 </div>
+
+<dialog id="detailDlg" class="card detail-dlg" aria-labelledby="dName">
+  <div class="stack">
+    <div class="row"><h3 id="dName" class="u-grow"></h3><button class="btn" type="button" id="dClose">إغلاق</button></div>
+    <div id="dBody"><p class="note">لحظة…</p></div>
+  </div>
+</dialog>
 
 <dialog id="editDlg" class="card">
   <form id="editForm" class="stack" novalidate>
