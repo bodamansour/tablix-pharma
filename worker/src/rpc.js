@@ -651,7 +651,7 @@ export async function checkPosSale(ctx, env, row, cashierToken = null) {
   if (row.employee_id && await cashierCheck(env, ctx, row.pharmacy_id, row.employee_id, cashierToken, row.sold_at) !== 'ok') flags.push('cashier_not_verified');
   if (row.is_void && (row.kind !== 'return' || !row.return_of)) throw new ApiError('a void must be a return of a receipt');
   if (row.kind === 'return' && !row.return_of) { await checkApproval(env, row); return { flags }; }
-  if (row.kind !== 'return') return { flags };
+  if (row.kind !== 'return') { if (await belowCatalog(env, row)) flags.push('price_below_catalog'); return { flags }; }
   const o = await one(env, "SELECT id, kind, lines, branch_id, discount, customer_id, sold_at FROM pos_sales WHERE id = ? AND pharmacy_id = ? AND kind = 'sale'", row.return_of, row.pharmacy_id);
   if (!o) throw new ApiError('receipt not found');
   if (requireBranch(ctx, row.pharmacy_id, o.branch_id) !== requireBranch(ctx, row.pharmacy_id, row.branch_id)) throw new ApiError('receipt belongs to another branch', '42501', 403);
@@ -665,6 +665,22 @@ export async function checkPosSale(ctx, env, row, cashierToken = null) {
   if (row.is_void && ctx.roles.get(String(row.pharmacy_id)) !== 'owner') await checkApproval(env, row);
   if (o.sold_at && Date.parse(row.sold_at) < Date.parse(o.sold_at) - SKEW) flags.push('return_before_sale');
   return { flags };
+}
+
+// A price is the pharmacy's own business (offers, a receipt made offline before a price change), so a
+// lower price is never refused: it is marked for the owner. Compared per box with the item list's price;
+// a strip or pill line counts as its box price (bp) or its price times the units in the box.
+async function belowCatalog(env, row) {
+  const codes = [...new Set(row.lines.map((l) => String(l.code)))].slice(0, 200);
+  if (!codes.length) return false;
+  const list = await all(env, `SELECT code, price FROM catalog_items WHERE pharmacy_id = ? AND code IN (${codes.map(() => '?').join(', ')})`, row.pharmacy_id, ...codes);
+  const price = new Map(list.filter((r) => +r.price > 0).map((r) => [String(r.code), +r.price]));
+  return row.lines.some((l) => {
+    const p = price.get(String(l.code)); if (!p) return false;
+    const per = +l.per > 1 ? +l.per : 1;
+    const box = per > 1 ? (+l.bp > 0 ? +l.bp : +l.price * per) : +l.price;
+    return box < p - Math.max(0.01 * per, 0.01);
+  });
 }
 
 // Signs that a receipt's time was set by hand or by a wrong clock. A receipt made offline arrives late

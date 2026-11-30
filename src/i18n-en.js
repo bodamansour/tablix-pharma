@@ -1,5 +1,6 @@
 // English for the interface (see src/i18n.js). Keys are the Arabic text with numbers as {n} and «names» as {q}.
 window.SAYDALITI_EN = {
+"صنف اتباع بسعر أقل من سعره في قائمة الأصناف": "An item was sold below its price in the item list",
 "لوحة التحكم": "Admin dashboard",
 "اتصال": "Call",
 "إيميل": "Email",
